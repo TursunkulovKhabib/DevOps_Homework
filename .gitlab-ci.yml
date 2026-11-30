@@ -28,7 +28,7 @@ build:
   stage: Сборка
   script:
     - test -n "$CI_REGISTRY_IMAGE"
-    - docker build --pull --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
+    - docker build --pull --provenance=false --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
     - docker save --output image.tar "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
   artifacts:
     paths: [image.tar]
@@ -58,7 +58,7 @@ publish:
       trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
       printf '%s\n' "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" --username "$CI_REGISTRY_USER" --password-stdin
       docker load --input image.tar
-      docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+      docker image push --platform "$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')" "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
 
 .deployment:
   stage: Развёртывание
