@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.grafana-admin-password
+.idea/
+.pytest_cache/
+.ruff_cache/
+.terraform/
+.venv/
+__pycache__/
+*.py[cod]
+*.tfstate
+*.tfstate.*
+image.tar
+trivy-report.json

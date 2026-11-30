@@ -1,0 +1,75 @@
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_REF_PROTECTED == "true" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")'
+
+default:
+  tags: [devops-tursunkulov]
+
+stages: [lint, build, scan, publish, deploy]
+
+.push:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+
+lint:
+  extends: .push
+  stage: lint
+  script:
+    - ruff check .
+
+build:
+  extends: .push
+  stage: build
+  script:
+    - test -n "$CI_REGISTRY_IMAGE"
+    - docker build --pull --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
+    - docker save --output image.tar "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+  artifacts:
+    paths: [image.tar]
+    expire_in: 1 day
+    access: developer
+
+scan:
+  extends: .push
+  stage: scan
+  dependencies: [build]
+  script:
+    - trivy image --input image.tar --scanners vuln --severity HIGH,CRITICAL --format json --output trivy-report.json --exit-code 1
+  artifacts:
+    paths: [trivy-report.json]
+    when: always
+    expire_in: 14 days
+
+publish:
+  extends: .push
+  stage: publish
+  dependencies: [build]
+  script:
+    - |
+      set -eu
+      export DOCKER_CONFIG
+      DOCKER_CONFIG=$(mktemp -d)
+      trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+      printf '%s\n' "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" --username "$CI_REGISTRY_USER" --password-stdin
+      docker load --input image.tar
+      docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+
+.deployment:
+  stage: deploy
+  dependencies: []
+  resource_group: devops-hw2
+  environment:
+    name: production
+
+deploy:
+  extends: [.push, .deployment]
+  script:
+    - APP_PUBLIC_PORT=8080 bash deploy/ci-deploy.sh
+
+deploy_exam:
+  extends: .deployment
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  script:
+    - 'test "${APP_PUBLIC_PORT:-}" = 18080 || { echo "Set APP_PUBLIC_PORT=18080 when starting the exam pipeline." >&2; exit 1; }'
+    - bash deploy/ci-deploy.sh
