@@ -2,10 +2,10 @@ name: devops-hw2
 
 services:
   app:
-    image: ${APP_IMAGE:?Set APP_IMAGE in .env}
+    image: ${APP_IMAGE:?Укажите образ в APP_IMAGE в файле .env}
     restart: unless-stopped
     ports:
-      - "${APP_PUBLIC_PORT:?Set APP_PUBLIC_PORT in .env}:8000"
+      - "${APP_PUBLIC_PORT:?Укажите публичный порт в APP_PUBLIC_PORT в файле .env}:8000"
     labels:
       devops.logs.service: devops-demo
     healthcheck:

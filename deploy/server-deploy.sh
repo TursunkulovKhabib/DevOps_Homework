@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-stage=${1:?Missing deployment payload}
+stage=${1:?Не указан каталог с файлами развёртывания}
 image=$(<"$stage/image")
 port=$(<"$stage/port")
 registry=$(<"$stage/registry")
@@ -9,10 +9,10 @@ registry_user=$(<"$stage/registry-user")
 
 case "$port" in
   8080|18080) ;;
-  *) echo 'APP_PUBLIC_PORT must be 8080 or 18080.' >&2; exit 1 ;;
+  *) echo 'Допустимые значения APP_PUBLIC_PORT — 8080 и 18080.' >&2; exit 1 ;;
 esac
 if [[ ! "$registry" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]+)?$ || "$image" != "$registry/"* || ! "$image" =~ ^[a-zA-Z0-9./_:-]+:[0-9a-f]{40}$ ]]; then
-  echo 'Expected a Registry image tagged with the full commit SHA.' >&2
+  echo 'Ожидается образ из реестра с полным SHA коммита в теге.' >&2
   exit 1
 fi
 
@@ -21,7 +21,7 @@ docker_config="$stage/docker-config"
 mkdir "$docker_config"
 docker --config "$docker_config" login "$registry" --username "$registry_user" --password-stdin < "$stage/registry-token"
 if ! docker --config "$docker_config" pull "$image"; then
-  printf 'Cannot pull %s. Verify that publish succeeded for this commit and the deploy token can read it.\n' "$image" >&2
+  printf 'Не удалось скачать %s. Проверьте публикацию образа этого коммита и право токена на чтение реестра.\n' "$image" >&2
   exit 1
 fi
 

@@ -1,11 +1,17 @@
 workflow:
+  name: "$PIPELINE_TITLE"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_REF_PROTECTED == "true" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "push"'
+      variables:
+        PIPELINE_TITLE: Проверка и развёртывание
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "web"'
+      variables:
+        PIPELINE_TITLE: Экзаменационное развёртывание
 
 default:
   tags: [devops-tursunkulov]
 
-stages: [lint, build, scan, publish, deploy]
+stages: [Линтинг, Сборка, Сканирование, Публикация, Развёртывание]
 
 .push:
   rules:
@@ -13,13 +19,13 @@ stages: [lint, build, scan, publish, deploy]
 
 lint:
   extends: .push
-  stage: lint
+  stage: Линтинг
   script:
     - ruff check .
 
 build:
   extends: .push
-  stage: build
+  stage: Сборка
   script:
     - test -n "$CI_REGISTRY_IMAGE"
     - docker build --pull --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
@@ -31,7 +37,7 @@ build:
 
 scan:
   extends: .push
-  stage: scan
+  stage: Сканирование
   dependencies: [build]
   script:
     - trivy image --input image.tar --scanners vuln --severity HIGH,CRITICAL --format json --output trivy-report.json --exit-code 1
@@ -42,7 +48,7 @@ scan:
 
 publish:
   extends: .push
-  stage: publish
+  stage: Публикация
   dependencies: [build]
   script:
     - |
@@ -55,7 +61,7 @@ publish:
       docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
 
 .deployment:
-  stage: deploy
+  stage: Развёртывание
   dependencies: []
   resource_group: devops-hw2
   environment:
@@ -71,5 +77,5 @@ deploy_exam:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web"'
   script:
-    - 'test "${APP_PUBLIC_PORT:-}" = 18080 || { echo "Set APP_PUBLIC_PORT=18080 when starting the exam pipeline." >&2; exit 1; }'
+    - 'test "${APP_PUBLIC_PORT:-}" = 18080 || { echo "Укажите APP_PUBLIC_PORT=18080 при запуске экзаменационного пайплайна." >&2; exit 1; }'
     - bash deploy/ci-deploy.sh

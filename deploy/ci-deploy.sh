@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${DEPLOY_HOST:?Set DEPLOY_HOST to the public hostname or IPv4 address}"
-: "${DEPLOY_USER:?Set DEPLOY_USER}"
-: "${SSH_PRIVATE_KEY:?Set the SSH_PRIVATE_KEY file variable}"
-: "${SSH_KNOWN_HOSTS:?Set the SSH_KNOWN_HOSTS file variable}"
-: "${REGISTRY_DEPLOY_USER:?Set REGISTRY_DEPLOY_USER}"
-: "${REGISTRY_DEPLOY_TOKEN:?Set REGISTRY_DEPLOY_TOKEN}"
-: "${CI_REGISTRY:?Enable GitLab Container Registry}"
-: "${CI_REGISTRY_IMAGE:?Enable GitLab Container Registry}"
-: "${CI_COMMIT_SHA:?Missing commit SHA}"
-: "${APP_PUBLIC_PORT:?Set APP_PUBLIC_PORT}"
+: "${DEPLOY_HOST:?Укажите публичное имя или IPv4-адрес сервера в DEPLOY_HOST}"
+: "${DEPLOY_USER:?Укажите пользователя SSH в DEPLOY_USER}"
+: "${SSH_PRIVATE_KEY:?Задайте файловую переменную SSH_PRIVATE_KEY}"
+: "${SSH_KNOWN_HOSTS:?Задайте файловую переменную SSH_KNOWN_HOSTS}"
+: "${REGISTRY_DEPLOY_USER:?Укажите имя пользователя токена в REGISTRY_DEPLOY_USER}"
+: "${REGISTRY_DEPLOY_TOKEN:?Задайте переменную REGISTRY_DEPLOY_TOKEN}"
+: "${CI_REGISTRY:?Включите реестр контейнеров GitLab}"
+: "${CI_REGISTRY_IMAGE:?Включите реестр контейнеров GitLab}"
+: "${CI_COMMIT_SHA:?Не задан SHA коммита}"
+: "${APP_PUBLIC_PORT:?Укажите публичный порт в APP_PUBLIC_PORT}"
 
 if [[ ! "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ || ! "$DEPLOY_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ]]; then
-  echo 'Invalid DEPLOY_HOST or DEPLOY_USER.' >&2
+  echo 'Недопустимое значение DEPLOY_HOST или DEPLOY_USER.' >&2
   exit 1
 fi
 case "$APP_PUBLIC_PORT" in
   8080|18080) ;;
-  *) echo 'APP_PUBLIC_PORT must be 8080 or 18080.' >&2; exit 1 ;;
+  *) echo 'Допустимые значения APP_PUBLIC_PORT — 8080 и 18080.' >&2; exit 1 ;;
 esac
 
 umask 077
@@ -50,12 +50,12 @@ tar -czf - -C "$work/payload" . |
 url="http://$DEPLOY_HOST:$APP_PUBLIC_PORT/health"
 for attempt in {1..10}; do
   if status=$(curl --silent --fail --max-time 3 --output /dev/null --write-out '%{http_code}' "$url") && [[ "$status" == 200 ]]; then
-    printf 'HTTP 200 from %s\n' "$url"
+    printf 'Сервис вернул HTTP 200 по адресу %s\n' "$url"
     exit 0
   fi
   if [[ "$attempt" != 10 ]]; then
     sleep 2
   fi
 done
-printf 'Health check failed at %s\n' "$url" >&2
+printf 'Не удалось проверить доступность сервиса по адресу %s\n' "$url" >&2
 exit 1
